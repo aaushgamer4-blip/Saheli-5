@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="hi"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#140d1b"><title>Saheli</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:radial-gradient(ellipse at 50% 34%,#462544,#140d1b 72%);color:#fff5f7;font-family:system-ui,sans-serif}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+.shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#120b1900 45%,#100914e8 84%)}
+#top{position:absolute;top:calc(18px + env(safe-area-inset-top));left:20px;right:20px;display:flex;justify-content:space-between;align-items:center}
+.brand{font-weight:700;letter-spacing:.5px;font-size:20px;text-shadow:0 2px 12px #0008}.sub{font-size:11px;color:#d9b8d1;letter-spacing:2px}
+button{border:0;color:#fff;background:#ffffff17;backdrop-filter:blur(10px);cursor:pointer}
+#gear{width:44px;height:44px;border:1px solid #ffffff30;border-radius:50%;font-size:21px}
+#bottom{position:absolute;left:20px;right:20px;bottom:calc(28px + env(safe-area-inset-bottom));text-align:center}
+#status{font-size:12px;color:#e3b9d6;min-height:20px;margin-bottom:9px}
+#caption{font-size:19px;line-height:1.4;min-height:56px;max-width:34ch;margin:0 auto 20px;text-shadow:0 2px 12px #000}
+#mic{width:76px;height:76px;border-radius:50%;background:linear-gradient(145deg,#ffb5c7,#e978a2);color:#351326;font-size:29px;box-shadow:0 9px 35px #f37da755;border:2px solid #ffd5e3}
+#mic:active{transform:scale(.94)}body[data-state=listening] #mic{animation:pulse 1.25s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 18px #f37da722,0 9px 35px #f37da755}}
+#settings{position:absolute;inset:0;background:#160e1df5;padding:calc(24px + env(safe-area-inset-top)) 22px 24px;overflow:auto}
+#settings[hidden]{display:none}h2{margin:0 0 18px;font-size:22px}
+label{display:block;font-size:13px;color:#d9bfd5;margin:14px 0 6px}
+input[type=text],input[type=password]{width:100%;padding:13px;border-radius:12px;border:1px solid #ffffff30;background:#ffffff12;color:white;font-size:15px;outline:none}
+.row{display:flex;align-items:center;gap:10px;margin-top:16px}.row label{margin:0;color:#fff;font-size:14px}.row input{accent-color:#f58eae;width:18px;height:18px}
+.action{width:100%;padding:13px;border-radius:12px;border:1px solid #ffffff38;margin-top:12px;font-size:14px}
+.primary{background:#f58eae;color:#351326;font-weight:700;border:0;margin-top:20px}
+#stat{font-size:12px;color:#e3b9d6;margin-top:14px}
+#hint{font-size:11px;color:#bca8bc;line-height:1.5;margin-top:14px}
+</style></head><body data-state="idle">
+<canvas id="scene"></canvas><div class="shade"></div>
+<div id="top"><div><div class="brand">♡ Saheli</div><div class="sub">YOUR AI COMPANION</div></div><button id="gear">⚙</button></div>
+<div id="bottom"><div id="status">Tumhari saheli yahin hai</div><div id="caption">Namaste! Main Saheli hoon. Baat shuru karein?</div><button id="mic">🎙</button></div>
+<div id="settings" hidden><h2>Saheli Settings</h2>
+<label>Gemini API Key</label><input id="g" type="password" autocomplete="off" placeholder="Gemini key">
+<label>ElevenLabs API Key (optional)</label><input id="e" type="password" autocomplete="off" placeholder="ElevenLabs key">
+<label>ElevenLabs Voice ID (optional)</label><input id="v" type="text" autocomplete="off" placeholder="Voice ID">
+<div class="row"><input id="c" type="checkbox"><label for="c">Lagatar baat — jawab ke baad khud sunna</label></div>
+<div class="row"><input id="w" type="checkbox"><label for="w">Background mein sirf "Saheli" bolne par jawab do</label></div>
+<div class="row"><input id="gr" type="checkbox"><label for="gr">App khulne par swagat bolo</label></div>
+<div id="stat"></div>
+<button class="action" id="acc">1) Accessibility on karo (phone control)</button>
+<button class="action" id="ovl">2) Dusre apps ke upar dikhna on karo (background mein app kholne ke liye)</button>
+<button class="action" id="bat">3) Battery optimization hatao (taaki band na ho)</button>
+<button class="action" id="clear">Chat history clear karein</button><button class="action" id="clearn">Yaad rakhi baatein clear karein</button>
+<button class="action primary" id="save">Save settings</button>
+<div id="hint">Gemini key zaroori hai. ElevenLabs key + Voice ID dene par custom voice milegi, warna phone ki Hindi voice. Keys sirf is phone mein private storage mein rehti hain aur is page ko dikhai nahi deti. Saheli background mein chalti hai to notification aur gulabi bindi dikhti hai; band karne ke liye notification ka "Band karo" dabao ya bolo "Saheli band ho jao". Examples: "Saheli YouTube kholo", "YouTube par arijit singh ke gaane chalao", "peeche jao", "neeche scroll karo", "torch chalu karo", "awaz badhao", "yaad rakho meri behen ka naam Riya hai".</div></div>
+<script>
+const $=id=>document.getElementById(id);
+window.saheliCaption=t=>{$('caption').textContent=t};
+window.saheliUser=t=>{$('status').textContent='Tum: '+t};
+window.saheliPartial=t=>{$('status').textContent='Sun rahi hoon: '+t};
+window.saheliLevel=v=>{};
+window.saheliState=s=>{document.body.dataset.state=s;$('status').textContent=({idle:'Tumhari saheli yahin hai',standby:'Background mein hoon — "Saheli" bolo',listening:'Sun rahi hoon…',thinking:'Soch rahi hoon…',speaking:'Tumse baat kar rahi hoon…'})[s]||s};
+$('mic').onclick=()=>{if(['listening','speaking','thinking'].includes(document.body.dataset.state))Android.stop();else Android.listen()};
+$('gear').onclick=()=>{try{let d=JSON.parse(Android.load());$('g').value=d.gemini||'';$('e').value=d.eleven||'';$('v').value=d.voice||'';$('c').checked=d.continuous!==false;$('w').checked=d.wake!==false;$('gr').checked=d.greet!==false;let st=JSON.parse(Android.status());$('stat').textContent='Accessibility: '+(st.acc?'ON':'OFF')+'  |  Overlay: '+(st.overlay?'ON':'OFF')}catch(e){}$('settings').hidden=false};
+$('save').onclick=()=>{Android.save($('g').value,$('e').value,$('v').value,$('c').checked,$('w').checked,$('gr').checked);$('settings').hidden=true;saheliCaption('Settings save ho gayi!')};
+$('acc').onclick=()=>Android.openAcc();$('ovl').onclick=()=>Android.openOverlay();$('bat').onclick=()=>Android.openBattery();$('clear').onclick=()=>Android.clearChat();$('clearn').onclick=()=>Android.clearNotes();
+</script>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const canvas=$('scene'), scene=new THREE.Scene();scene.fog=new THREE.Fog(0x25152a,6,15);
+const camera=new THREE.PerspectiveCamera(33,innerWidth/innerHeight,.1,50);camera.position.set(0,0.15,8.7);
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;
+scene.add(new THREE.HemisphereLight(0xffe6f0,0x39233c,2));
+const key=new THREE.DirectionalLight(0xffd9e8,3.1);key.position.set(-3,5,6);scene.add(key);
+const rim=new THREE.PointLight(0xc77cff,18,12);rim.position.set(3,2,-2);scene.add(rim);
+const fill=new THREE.PointLight(0xff9ab7,8,10);fill.position.set(-3,-1,4);scene.add(fill);
+const avatar=new THREE.Group();scene.add(avatar);
+const mat=(color,rough=.72,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
+const skin=mat(0xe9b69e), skinLight=mat(0xf1c5ad), hair=mat(0x21151a,.42), hairHi=mat(0x38222b,.5), white=mat(0xfff7f3,.35), iris=mat(0x4b2926,.28), pupil=mat(0x130d10,.18), lip=mat(0x9b4e60,.55), dark=mat(0x4a2531);
+function ball(parent,x,y,z,sx,sy,sz,m){let o=new THREE.Mesh(new THREE.SphereGeometry(1,40,32),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);parent.add(o);return o}
+function group(parent,x=0,y=0,z=0){let g=new THREE.Group();g.position.set(x,y,z);parent.add(g);return g}
+// Shoulders and neck
+ball(avatar,0,-2.02,0,1.28,.78,.56,mat(0x8d425f));
+ball(avatar,0,-1.55,.02,.34,.65,.32,skin);
+const head=group(avatar,0,.15,0);
+ball(head,0,0,0,.91,1.2,.73,skin);
+ball(head,0,-.13,.27,.77,.93,.52,skinLight);
+// ears
+ball(head,-.91,-.05,-.02,.16,.27,.13,skin);ball(head,.91,-.05,-.02,.16,.27,.13,skin);
+// hair cap and back mass
+ball(head,0,.68,-.16,.99,.86,.78,hair);
+ball(head,0,-.12,-.48,.94,1.2,.45,hair);
+for(let side of [-1,1]){let lock=ball(head,side*.76,-.38,-.03,.22,.95,.3,hairHi);lock.rotation.z=side*-.12}
+ // forehead fringe, swept strands
+ball(head,-.34,.82,.34,.55,.28,.2,hairHi).rotation.z=-.24;
+ball(head,.28,.91,.31,.52,.25,.19,hair).rotation.z=.18;
+for(let i=0;i<7;i++){let strand=ball(head,-.55+i*.18,.78+Math.sin(i*.8)*.08,.46,.045,.27,.035,hairHi);strand.rotation.z=-.35+i*.12}
+// Eyes with eyelids that scale for blinking
+const eyes=[];
+for(let side of [-1,1]){
+ const eye=group(head,side*.37,.12,.66);
+ ball(eye,0,0,0,.255,.16,.085,dark);
+ const eyeball=ball(eye,0,0,.035,.225,.135,.075,white);
+ ball(eye,side*.015,-.005,.095,.083,.092,.035,iris);
+ ball(eye,side*.015,-.004,.122,.041,.055,.02,pupil);
+ ball(eye,side*.045,.038,.14,.022,.022,.012,white);
+ const lid=ball(eye,0,.01,.13,.25,.16,.035,skinLight);lid.scale.y=.001;
+ eyes.push({eye,lid});
+ // eyebrows
+ let brow=ball(head,side*.37,.37,.67,.27,.055,.07,hair);brow.rotation.z=side*-.08;
+}
+// nose
+ball(head,0,-.12,.73,.105,.28,.13,skin);
+ball(head,0,-.29,.78,.16,.075,.105,skinLight);
+// lips and mouth opening
+const mouth=group(head,0,-.48,.72);
+const mouthDark=ball(mouth,0,0,0,.205,.045,.035,mat(0x4b1828));
+const upper=ball(mouth,0,.035,.025,.21,.065,.04,lip);
+const lower=ball(mouth,0,-.04,.025,.17,.055,.04,mat(0xb96777));
+ // subtle collar
+ball(avatar,0,-1.55,.42,.42,.15,.16,mat(0xffd7df,.35,.15));
+// Hair highlight curves
+for(let i=0;i<4;i++){let curve=new THREE.Mesh(new THREE.TorusGeometry(.55+i*.06,.012,8,80,Math.PI*.9),mat(0x63404b,.4));curve.position.set(-.04,.88,.39);curve.rotation.z=3.3+i*.08;curve.scale.set(1,.5,1);head.add(curve)}
+let blinkAt=performance.now()+2200,blink=0,mouthOpen=0,phase=0;
+window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+function animate(now){requestAnimationFrame(animate);let t=now*.001;phase=t;
+ avatar.position.y=Math.sin(t*1.15)*.035;head.rotation.y=Math.sin(t*.55)*.045;head.rotation.x=Math.sin(t*.8)*.018;
+ if(now>blinkAt){blink=.001;blinkAt=now+2300+Math.random()*3300}
+ if(blink<1){let k=Math.min(1,blink*8);eyes.forEach(({eye})=>{eye.scale.y=Math.max(.08,1-Math.sin(k*Math.PI)*.94)});blink+=.12;if(blink>=1)eyes.forEach(({eye})=>eye.scale.y=1)}
+ const speaking=document.body.dataset.state==='speaking';
+ const target=speaking?(0.28+Math.abs(Math.sin(t*12))*0.55):0;
+ mouthOpen+=(target-mouthOpen)*.28;
+ mouth.scale.y=.35+mouthOpen;mouthDark.scale.y=.035+mouthOpen*.105;
+ upper.position.y=.035+mouthOpen*.04;lower.position.y=-.04-mouthOpen*.08;
+ renderer.render(scene,camera)}
+requestAnimationFrame(animate);
+Android.greet();
+</script>
+</body></html>
